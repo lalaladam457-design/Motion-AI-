@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>كورة (CORE) | المساعد البصري والصوتي الذكي ثلاثي الأبعاد</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cairo & Tajawal -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-dark: #050811;
+            --panel-bg: rgba(12, 18, 34, 0.72);
+            --border-glow: rgba(56, 189, 248, 0.25);
+        }
+
+        body {
+            font-family: 'Cairo', 'Tajawal', sans-serif;
+            background-color: var(--bg-dark);
+            color: #f1f5f9;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        /* 3D Canvas Container */
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            background: radial-gradient(circle at center, #0d162c 0%, #04060d 75%, #000000 100%);
+        }
+
+        /* Glassmorphism HUD Panels */
+        .hud-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--border-glow);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.55), inset 0 0 15px rgba(56, 189, 248, 0.05);
+            border-radius: 1rem;
+            transition: border-color 0.4s ease, box-shadow 0.4s ease;
+        }
+
+        .hud-panel:hover {
+            border-color: rgba(56, 189, 248, 0.45);
+        }
+
+        /* Custom Scrollbar for Logs */
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.4);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(56, 189, 248, 0.4);
+            border-radius: 10px;
+        }
+
+        /* Subtle Pulse Animation */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.7; }
+            50% { transform: scale(1.05); opacity: 0.3; }
+            100% { transform: scale(0.95); opacity: 0.7; }
+        }
+        .pulse-badge {
+            animation: pulse-ring 2.5s infinite ease-in-out;
+        }
+
+        /* Mirror video for natural webcam view */
+        .mirror-view {
+            transform: scaleX(-1);
+        }
+
+        /* Scanline overlay effect */
+        .scanlines {
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0),
+                rgba(255,255,255,0) 50%,
+                rgba(0,0,0,0.2) 50%,
+                rgba(0,0,0,0.2)
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between relative">
+
+    <!-- 3D Sphere Background Canvas -->
+    <div id="canvas-container"></div>
+
+    <!-- Subtle Ambient Scanline Overlay -->
+    <div class="fixed inset-0 scanlines z-0 opacity-30"></div>
+
+    <!-- Start / Permission Gate Overlay -->
+    <div id="permission-gate" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-xl transition-opacity duration-500">
+        <div class="hud-panel max-w-lg w-full p-6 sm:p-8 text-center relative overflow-hidden border-cyan-500/40">
+            <!-- Decorative Glow -->
+            <div class="w-24 h-24 mx-auto mb-5 rounded-full bg-gradient-to-tr from-cyan-500 via-blue-600 to-indigo-600 p-1 shadow-lg shadow-cyan-500/30 flex items-center justify-center">
+                <div class="w-full h-full bg-slate-950 rounded-full flex items-center justify-center">
+                    <i class="fa-solid fa-eye text-3xl text-cyan-400 animate-pulse"></i>
+                </div>
+            </div>
+
+            <h1 class="text-2xl sm:text-3xl font-black tracking-wide text-white mb-2">
+                نواة الإدراك الناطقة <span class="text-cyan-400">CORE</span>
+            </h1>
+            <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-6">
+                نموذج بصري وسمعي ثلاثي الأبعاد يرى ملامحك، يسمع صوتك، ينطق بحالتك الشعورية لحظياً، ويبحث عن إجابات أسئلتك مباشرة باللغة العربية دون الحاجة لأي مفتاح API.
+            </p>
+
+            <!-- Feature Badges -->
+            <div class="grid grid-cols-3 gap-2 mb-6 text-xs text-slate-300">
+                <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
+                    <i class="fa-solid fa-volume-high text-cyan-400 text-base mb-1 block"></i>
+                    نطق عربي فوري
+                </div>
+                <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
+                    <i class="fa-solid fa-magnifying-glass text-emerald-400 text-base mb-1 block"></i>
+                    بحث معرفي مباشر
+                </div>
+                <div class="bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
+                    <i class="fa-solid fa-brain text-purple-400 text-base mb-1 block"></i>
+                    8 أنماط سلوكية
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="space-y-3">
+                <button id="btn-start-sensors" class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold text-base shadow-lg shadow-cyan-500/25 transition-all transform hover:scale-[1.01] active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-video"></i>
+                    <span>تفعيل الكاميرا والمايك وبدء الرصد</span>
+                </button>
+
+                <button id="btn-start-demo" class="w-full py-2.5 px-4 rounded-xl bg-slate-800/70 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-700 text-sm font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-flask"></i>
+                    <span>وضع المحاكاة التجريبي (بدون كاميرا)</span>
+                </button>
+            </div>
+
+            <!-- Status / Error Message Box -->
+            <div id="gate-status" class="mt-4 text-xs text-amber-400 hidden bg-amber-950/40 border border-amber-500/30 p-3 rounded-lg"></div>
+        </div>
+    </div>
+
+    <!-- TOP BAR HUD -->
+    <header class="relative z-10 p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3 pointer-events-none">
+        <div class="hud-panel px-4 py-2.5 flex items-center gap-3 pointer-events-auto">
+            <div id="system-status-dot" class="w-3 h-3 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee] pulse-badge"></div>
+            <div>
+                <h2 class="text-sm sm:text-base font-bold text-white leading-tight flex items-center gap-2">
+                    <span>كورة (CORE) الناطقة</span>
+                    <span id="speaking-indicator" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 animate-pulse">
+                        <i class="fa-solid fa-volume-high ml-1"></i>يَتَحَدَّث الآن...
+                    </span>
+                </h2>
+                <p id="status-subtitle" class="text-[11px] text-slate-400">في انتظار تفعيل المستشعرات...</p>
+            </div>
+        </div>
+
+        <!-- Dominant State Pill (Center-Top) -->
+        <div class="hud-panel px-5 py-2 flex items-center gap-3 pointer-events-auto">
+            <span class="text-xs text-slate-400">الحالة المرصودة:</span>
+            <span id="dominant-emotion-badge" class="text-sm sm:text-base font-black text-cyan-400 tracking-wide">
+                هدوء / تركيز
+            </span>
+        </div>
+
+        <!-- Controls -->
+        <div class="flex items-center gap-2 pointer-events-auto">
+            <button id="btn-toggle-voice" title="تفعيل أو كتم صوت كورة" class="hud-panel px-3 py-2 text-xs font-semibold text-emerald-300 border-emerald-500/40 hover:text-white flex items-center gap-1.5 cursor-pointer">
+                <i id="voice-icon" class="fa-solid fa-volume-high text-emerald-400"></i>
+                <span id="voice-btn-text" class="hidden sm:inline">الصوت: مفعل</span>
+            </button>
+            <button id="btn-calibrate" title="إعادة معايرة خط الأساس الطبيعي لوجهك" class="hud-panel px-3 py-2 text-xs font-semibold text-slate-200 hover:text-cyan-300 flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-crosshairs text-cyan-400"></i>
+                <span class="hidden sm:inline">معايرة الحياد</span>
+            </button>
+            <button id="btn-toggle-mesh" title="إظهار/إخفاء شبكة تتبع الوجه" class="hud-panel px-3 py-2 text-xs font-semibold text-slate-200 hover:text-cyan-300 flex items-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-vector-square text-emerald-400"></i>
+                <span class="hidden sm:inline">الشبكة</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN HUD GRID (Left & Right Floating Panels around the 3D Sphere) -->
+    <main class="relative z-10 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-3 sm:p-4 pointer-events-none items-end lg:items-center">
+        
+        <!-- RIGHT COLUMN (in RTL): Primary Emotions & Audio Spectrum -->
+        <section class="lg:col-span-3 space-y-3 pointer-events-auto order-2 lg:order-1">
+            <!-- Primary Emotions Panel -->
+            <div class="hud-panel p-4">
+                <div class="flex items-center justify-between mb-3 border-b border-slate-800 pb-2">
+                    <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-brain text-cyan-400"></i>
+                        <span>تحليل المشاعر والسلوك</span>
+                    </h3>
+                    <span id="fps-counter" class="text-[10px] font-mono text-slate-400">AI: جاهز</span>
+                </div>
+
+                <div class="space-y-2 text-xs">
+                    <!-- Calm / Neutral -->
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="text-slate-300 font-medium">هدوء / تركيز متزن</span>
+                            <span id="val-neutral" class="font-mono text-cyan-400 font-bold">75%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-800/90 rounded-full overflow-hidden">
+                            <div id="bar-neutral" class="h-full bg-cyan-400 rounded-full transition-all duration-200" style="width: 75%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Genuine Happiness -->
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="text-slate-300 font-medium">سعادة صادقة (دوشين)</span>
+                            <span id="val-happy" class="font-mono text-emerald-400 font-bold">10%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-800/90 rounded-full overflow-hidden">
+                            <div id="bar-happy" class="h-full bg-emerald-400 rounded-full transition-all duration-200" style="width: 10%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Masked / Polite Smile -->
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="text-slate-300 font-medium">مجاملة / ابتسامة متكلفة</span>
+                            <span id="val-masked" class="font-mono text-teal-300 font-bold">0%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-800/90 rounded-full overflow-hidden">
+                            <div id="bar-masked" class="h-full bg-teal-300 rounded-full transition-all duration-200" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Deep Thinking / Cognitive Load -->
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="text-slate-300 font-medium">تفكير عميق / استحضار</span>
+                            <span id="val-thinking" class="font-mono text-indigo-400 font-bold">15%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-800/90 rounded-full overflow-hidden">
+                            <div id="bar-thinking" class="h-full bg-indigo-400 rounded-full transition-all duration-200" style="width: 15%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Stress / Suppression -->
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="text-slate-300 font-medium">توتر / كبت مشاعر</span>
+                            <span id="val-stress" class="font-mono text-amber-400 font-bold">5%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-800/90 rounded-full overflow-hidden">
+                            <div id="bar-stress" class="h-full bg-amber-400 rounded-full transition-all duration-200" style="width: 5%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Evasion / Cognitive Dissonance -->
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="text-slate-300 font-medium">مراوغة / تجنب بصري</span>
+                            <span id="val-evasion" class="font-mono text-orange-400 font-bold">0%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-800/90 rounded-full overflow-hidden">
+                            <div id="bar-evasion" class="h-full bg-orange-400 rounded-full transition-all duration-200" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Surprise -->
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="text-slate-300 font-medium">مفاجأة / دهشة</span>
+                            <span id="val-surprise" class="font-mono text-purple-400 font-bold">0%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-800/90 rounded-full overflow-hidden">
+                            <div id="bar-surprise" class="h-full bg-purple-400 rounded-full transition-all duration-200" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Anger / Tension -->
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="text-slate-300 font-medium">غضب / انزعاج دفاعي</span>
+                            <span id="val-anger" class="font-mono text-rose-500 font-bold">0%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-800/90 rounded-full overflow-hidden">
+                            <div id="bar-anger" class="h-full bg-rose-500 rounded-full transition-all duration-200" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Voice & Audio Stress Visualizer -->
+            <div class="hud-panel p-3.5">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-xs font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-microphone-lines text-cyan-400"></i>
+                        <span>البصمة الصوتية والاستماع</span>
+                    </h3>
+                    <span id="voice-status-tag" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">صمت</span>
+                </div>
+                <canvas id="audio-wave-canvas" class="w-full h-10 rounded-lg bg-slate-950/70 border border-slate-800/80"></canvas>
+                <div class="flex justify-between text-[11px] text-slate-400 mt-1.5">
+                    <span>شدة الصوت: <strong id="audio-db" class="text-slate-200">0%</strong></span>
+                    <span>الاستماع: <strong id="stt-status-label" class="text-emerald-400">جاهز</strong></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- CENTER COLUMN: Interactive Voice Assistant Card, Transcript & Search Box -->
+        <section class="lg:col-span-6 flex flex-col items-center justify-end h-full min-h-[260px] sm:min-h-[360px] pointer-events-none order-1 lg:order-2 gap-2.5">
+            
+            <!-- AI Spoken Response & Live Search Result Card -->
+            <div id="ai-response-card" class="hud-panel w-full max-w-xl p-4 pointer-events-auto border-cyan-500/40 transition-all duration-300">
+                <div class="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-slate-800/80">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+                        <span id="response-source-badge" class="text-xs font-bold text-cyan-300">صوت كورة الإدراكي</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="btn-announce-now" title="اطلب من كورة قراءة حالتك الآن" class="text-[11px] px-2.5 py-0.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/30 cursor-pointer">
+                            <i class="fa-solid fa-bullhorn ml-1"></i>صف حالتي الآن
+                        </button>
+                        <a id="google-direct-link" href="https://www.google.com" target="_blank" rel="noopener noreferrer" class="hidden text-[11px] px-2.5 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30">
+                            <i class="fa-brands fa-google ml-1"></i>بحث جوجل المباشر
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Live Speech Transcript ("ما سمعته كورة") -->
+                <div class="text-[11px] text-slate-400 mb-1.5 flex items-center gap-1.5">
+                    <i class="fa-solid fa-ear-listen text-emerald-400"></i>
+                    <span>ما سمعته كورة:</span>
+                    <span id="live-transcript" class="text-slate-200 font-medium truncate">تحدث أو اسألني عن أي شيء...</span>
+                </div>
+
+                <!-- AI Spoken / Search Answer Text -->
+                <p id="ai-response-text" class="text-xs sm:text-sm text-white leading-relaxed font-medium">
+                    مرحباً بك. أنا كورة، أراقب تعبيرات وجهك ونبرة صوتك، ويمكنك سؤالي عن أي معلومة لأبحث عنها وأجيبك بصوتي فوراً.
+                </p>
+
+                <!-- Manual Question / Search Fallback Bar -->
+                <form id="manual-search-form" class="mt-3 flex items-center gap-2">
+                    <input id="manual-query-input" type="text" placeholder="اكتب سؤالاً أو موضوعاً للبحث الفوري (أو اسأل بصوتك)..." class="flex-1 bg-slate-950/80 border border-slate-700/80 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 outline-none">
+                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer shrink-0">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <span>اسأل / ابحث</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Demo Simulation Quick Triggers (Visible only in Demo Mode) -->
+            <div id="demo-controls-bar" class="hidden hud-panel p-2 pointer-events-auto flex flex-wrap items-center justify-center gap-1.5">
+                <span class="text-[11px] text-amber-300 font-bold px-2">محاكاة حالة:</span>
+                <button onclick="setDemoPreset('neutral')" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 text-xs border border-cyan-500/30 cursor-pointer">هدوء</button>
+                <button onclick="setDemoPreset('happy')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs border border-emerald-500/30 cursor-pointer">سعادة صادقة</button>
+                <button onclick="setDemoPreset('masked')" class="px-2.5 py-1 rounded-lg bg-teal-500/20 hover:bg-teal-500/30 text-teal-300 text-xs border border-teal-500/30 cursor-pointer">مجاملة</button>
+                <button onclick="setDemoPreset('thinking')" class="px-2.5 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 text-xs border border-indigo-500/30 cursor-pointer">تفكير عميق</button>
+                <button onclick="setDemoPreset('deception')" class="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs border border-amber-500/30 cursor-pointer">مراوغة / توتر</button>
+                <button onclick="setDemoPreset('anger')" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 text-xs border border-rose-500/30 cursor-pointer">غضب</button>
+            </div>
+        </section>
+
+        <!-- LEFT COLUMN (in RTL): Camera PiP + Behavioral & Lie/Thinking Radar + Event Log -->
+        <section class="lg:col-span-3 space-y-3 pointer-events-auto order-3">
+            
+            <!-- Camera Preview PiP & Behavioral Stress Gauge -->
+            <div class="hud-panel p-3">
+                <div class="relative w-full h-32 sm:h-36 rounded-xl overflow-hidden bg-slate-950 border border-slate-800 mb-2.5">
+                    <video id="webcam-video" autoplay playsinline muted class="w-full h-full object-cover mirror-view"></video>
+                    <canvas id="landmark-canvas" class="absolute inset-0 w-full h-full object-cover mirror-view pointer-events-none"></canvas>
+                    
+                    <!-- Overlay HUD inside Camera -->
+                    <div class="absolute top-2 right-2 bg-slate-950/75 backdrop-blur-md px-2 py-0.5 rounded text-[10px] text-cyan-300 border border-cyan-500/30 flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span>
+                        <span>تتبع بصري</span>
+                    </div>
+                    <div id="no-face-warning" class="hidden absolute inset-0 bg-slate-950/80 flex flex-col items-center justify-center text-center p-2">
+                        <i class="fa-solid fa-user-slash text-amber-400 text-lg mb-1"></i>
+                        <span class="text-xs text-slate-300">وجهك غير واضح أمام الكاميرا</span>
+                    </div>
+                </div>
+
+                <!-- Behavioral Stress / Deception Indicator Index -->
+                <div class="bg-slate-900/85 p-2.5 rounded-xl border border-slate-800 mb-2">
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="text-[11px] font-bold text-slate-200 flex items-center gap-1.5">
+                            <i class="fa-solid fa-radar text-amber-400"></i>
+                            مؤشر التوتر السلوكي والمراوغة
+                        </span>
+                        <span id="deception-score" class="text-xs font-black font-mono text-cyan-400">12%</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                        <div id="deception-bar" class="h-full bg-gradient-to-l from-rose-500 via-amber-400 to-cyan-400 rounded-full transition-all duration-300" style="width: 12%"></div>
+                    </div>
+                </div>
+
+                <!-- Emotional Authenticity & Cognitive Load Meters -->
+                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                    <div class="bg-slate-900/85 p-2 rounded-lg border border-slate-800">
+                        <div class="flex justify-between mb-1">
+                            <span class="text-slate-400 text-[10px]">الصدق العاطفي</span>
+                            <span id="authenticity-score" class="font-mono font-bold text-emerald-400">90%</span>
+                        </div>
+                        <div class="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
+                            <div id="authenticity-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-300" style="width: 90%"></div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900/85 p-2 rounded-lg border border-slate-800">
+                        <div class="flex justify-between mb-1">
+                            <span class="text-slate-400 text-[10px]">الحمل الذهني</span>
+                            <span id="cognitive-score" class="font-mono font-bold text-indigo-400">20%</span>
+                        </div>
+                        <div class="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
+                            <div id="cognitive-bar" class="h-full bg-indigo-400 rounded-full transition-all duration-300" style="width: 20%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Cognitive & Micro-Expression Radar Badges -->
+            <div class="hud-panel p-3">
+                <h3 class="text-xs font-bold text-white mb-2 flex items-center gap-2 border-b border-slate-800 pb-1">
+                    <i class="fa-solid fa-microchip text-purple-400"></i>
+                    <span>نمط التفكير والإشارات الدقيقة</span>
+                </h3>
+                <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                    <div class="bg-slate-900/75 p-2 rounded-lg border border-slate-800/90">
+                        <span class="text-slate-400 block text-[10px]">نمط التفكير</span>
+                        <strong id="cue-thinking-style" class="text-indigo-300 font-bold">مباشر / متزن</strong>
+                    </div>
+                    <div class="bg-slate-900/75 p-2 rounded-lg border border-slate-800/90">
+                        <span class="text-slate-400 block text-[10px]">التواصل البصري</span>
+                        <strong id="cue-gaze" class="text-cyan-300 font-bold">مباشر وثابت</strong>
+                    </div>
+                    <div class="bg-slate-900/75 p-2 rounded-lg border border-slate-800/90">
+                        <span class="text-slate-400 block text-[10px]">صدق الابتسامة</span>
+                        <strong id="cue-smile" class="text-emerald-300 font-bold">محايدة</strong>
+                    </div>
+                    <div class="bg-slate-900/75 p-2 rounded-lg border border-slate-800/90">
+                        <span class="text-slate-400 block text-[10px]">معدل الرمش / الشفاه</span>
+                        <strong id="cue-micro" class="text-slate-200 font-bold">طبيعي</strong>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Micro-Expression Event Log -->
+            <div class="hud-panel p-3">
+                <div class="flex items-center justify-between mb-1.5">
+                    <h3 class="text-xs font-bold text-white flex items-center gap-1.5">
+                        <i class="fa-solid fa-list-ul text-cyan-400"></i>
+                        <span>سجل الرصد اللحظي</span>
+                    </h3>
+                    <button id="btn-clear-log" class="text-[10px] text-slate-400 hover:text-white cursor-pointer">مسح</button>
+                </div>
+                <div id="event-log" class="h-20 overflow-y-auto space-y-1 text-[11px] pr-1">
+                    <div class="text-slate-400 italic">في انتظار بدء التحليل لرصد التغيرات الدقيقة...</div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Main Application Script (ES Module for MediaPipe + Three.js + WebAudio + Speech TTS/STT + Keyless Search) -->
+    <script type="module">
+        import {
+            FaceLandmarker,
+            FilesetResolver
+        } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs";
+
+        // ==========================================
+        // 1. GLOBAL STATE & EMOTION ENGINE VARIABLES
+        // ==========================================
+        const state = {
+            isRunning: false,
+            isDemoMode: false,
+            showMesh: true,
+            faceDetected: false,
+            // Voice Synthesis & Recognition states
+            voiceEnabled: true,
+            isAISpeaking: false,
+            isSearching: false,
+            lastSpokenEmotion: "",
+            lastEmotionAnnounceTime: 0,
+            currentDominantKey: "neutral",
+            // 8 Trained Behavioral & Emotional States (0 to 100)
+            emotions: {
+                neutral: 75,
+                happy: 10,
+                masked: 0,
+                thinking: 15,
+                stress: 5,
+                evasion: 0,
+                surprise: 0,
+                anger: 0
+            },
+            // Composite Behavioral Indices (0 to 100)
+            deceptionScore: 10,
+            authenticityScore: 90,
+            cognitiveLoadScore: 20,
+            // Audio metrics
+            audioVolume: 0,
+            audioPitchVariance: 0,
+            isSpeaking: false,
+            // Baseline calibration offsets
+            baseline: {
+                browInnerUp: 0,
+                browDown: 0,
+                mouthPress: 0,
+                smile: 0
+            },
+            // Blink tracking
+            blinkTimestamps: [],
+            wasBlinking: false,
+            // Log throttling
+            lastLogTime: 0,
+            lastLoggedTag: "",
+            // Target 3D sphere visual parameters
+            sphereTargetColor: new THREE.Color(0x00d2ff),
+            sphereCurrentColor: new THREE.Color(0x00d2ff),
+            sphereAgitation: 0.25,
+            sphereRotationSpeed: 0.004
+        };
+
+        // Emotion Color Palette (Hex) for all 8 states + Search Mode
+        const EMOTION_COLORS = {
+            neutral: 0x00d2ff,   // Cyan
+            happy: 0x10b981,     // Emerald Green
+            masked: 0x2dd4bf,    // Teal
+            thinking: 0x6366f1,  // Indigo / Violet
+            stress: 0xf59e0b,    // Amber
+            evasion: 0xf97316,   // Deep Orange
+            surprise: 0xa855f7,  // Electric Purple
+            anger: 0xf43f5e,     // Crimson Red
+            searching: 0xfbbf24  // Scanning Gold
+        };
+
+        // Spoken Arabic Announcements for each of the 8 states
+        const EMOTION_ANNOUNCEMENTS = {
+            neutral: "أنت الآن في حالة هدوء وتركيز متزن.",
+            happy: "أرى ابتسامة صادقة.. يبدو أنك سعيد ومرتاح الآن.",
+            masked: "تبتسم الآن، لكن عضلات عينيك تشير إلى أنها ابتسامة مجاملة أو غير مكتملة.",
+            thinking: "أنت الآن تفكر بعمق وتستحضر المعلومات في ذهنك.",
+            stress: "ألاحظ علامات توتر وكبت مشاعر في ملامحك ونبرة صوتك الآن.",
+            evasion: "أرصد تجنباً للتواصل البصري ومؤشرات مراوغة أو تردد سلوكي الآن.",
+            surprise: "تبدو متفاجئاً ومندهشاً مما يحدث الآن.",
+            anger: "ملامحك وتقطيب حاجبيك يشيران إلى الغضب أو الانزعاج."
+        };
+
+        // ==========================================
+        // 2. ARABIC TEXT-TO-SPEECH (TTS) ENGINE
+        // ==========================================
+        let arabicVoice = null;
+
+        function loadArabicVoices() {
+            if (!('speechSynthesis' in window)) return;
+            const voices = window.speechSynthesis.getVoices();
+            // Prefer Egyptian or Saudi Arabic voices, then any ar-* voice
+            arabicVoice = voices.find(v => v.lang.includes('ar-EG')) ||
+                          voices.find(v => v.lang.includes('ar-SA')) ||
+                          voices.find(v => v.lang.toLowerCase().startsWith('ar')) ||
+                          null;
+        }
+
+        if ('speechSynthesis' in window) {
+            loadArabicVoices();
+            window.speechSynthesis.onvoiceschanged = loadArabicVoices;
+        }
+
+        function speakArabic(text, priority = false) {
+            if (!text) return;
+            const speakingBadge = document.getElementById('speaking-indicator');
+
+            if (!state.voiceEnabled || !('speechSynthesis' in window)) {
+                return;
+            }
+
+            if (priority) {
+                window.speechSynthesis.cancel();
+            } else if (window.speechSynthesis.speaking) {
+                return; // Don't interrupt ongoing speech for routine state updates
+            }
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            if (!arabicVoice) loadArabicVoices();
+            if (arabicVoice) utterance.voice = arabicVoice;
+            utterance.lang = arabicVoice ? arabicVoice.lang : 'ar-SA';
+            utterance.rate = 1.02;
+            utterance.pitch = 0.98;
+
+            utterance.onstart = () => {
+                state.isAISpeaking = true;
+                speakingBadge.classList.remove('hidden');
+            };
+            utterance.onend = () => {
+                state.isAISpeaking = false;
+                speakingBadge.classList.add('hidden');
+            };
+            utterance.onerror = () => {
+                state.isAISpeaking = false;
+                speakingBadge.classList.add('hidden');
+            };
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // ==========================================
+        // 3. TRAINED LOCAL KNOWLEDGE + KEYLESS GOOGLE/WIKIPEDIA SEARCH
+        // ==========================================
+        const LOCAL_KNOWLEDGE_BASE = [
+            {
+                patterns: ["من انت", "مين انت", "عرفني بنفسك", "ما اسمك", "انت مين", "ايه انت"],
+                answer: "أنا كورة، نظام ذكاء إدراكي ثلاثي الأبعاد. أراقب تعبيرات وجهك الدقيقة ونبرة صوتك لأحلل مشاعرك وأنماط تفكيرك، كما أستطيع البحث والإجابة عن أسئلتك بالصوت."
+            },
+            {
+                patterns: ["ازيك", "عامل ايه", "كيف حالك", "السلام عليكم", "اهلا", "مرحبا", "صباح الخير", "مساء الخير"],
+                answer: "أهلاً بك! أنا مستعد وأراقب تفاعلاتك بدقة. كيف يمكنني مساعدتك أو ما الذي تود أن أبحث لك عنه؟"
+            },
+            {
+                patterns: ["حالتي", "شايفني ازاي", "ملاحظ ايه", "انا عامل ايه", "كاشفني", "بفكر في ايه", "حللني"],
+                dynamic: () => {
+                    const baseDesc = EMOTION_ANNOUNCEMENTS[state.currentDominantKey] || "أنت في حالة اتزان.";
+                    const dec = Math.round(state.deceptionScore);
+                    const auth = Math.round(state.authenticityScore);
+                    return `${baseDesc} نسبة الصدق العاطفي لديك ${auth} بالمئة، ومؤشر التوتر السلوكي ${dec} بالمئة.`;
+                }
+            },
+            {
+                patterns: ["كيف تكشف الكذب", "بتعرف الكذب ازاي", "لغة الجسد", "كشف الخداع", "المراوغة"],
+                answer: "أعتمد على رصد التناقض بين تعبيرات الوجه الدقيقة ونبرة الصوت، مثل تجنب التواصل البصري أثناء الكلام، انضغاط الشفاه لكبت الكلام، أو الابتسامة غير المتماثلة التي تفتقر لحركة عضلات العين."
+            },
+            {
+                patterns: ["الساعة كام", "الوقت", "التاريخ", "النهارده ايه", "اليوم ايه"],
+                dynamic: () => {
+                    const now = new Date();
+                    const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+                    const dateStr = now.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+                    return `الوقت الآن هو ${timeStr}، وتاريخ اليوم هو ${dateStr}.`;
+                }
+            },
+            {
+                patterns: ["ابتسامة دوشين", "الابتسامة الصادقة", "ابتسامة المجاملة"],
+                answer: "ابتسامة دوشين هي الابتسامة الصادقة التي تنشط فيها عضلات الخد وحول العينين مع زوايا الفم، بينما الابتسامة المتكلفة تقتصر على الفم فقط."
+            }
+        ];
+
+        function cleanSearchQuery(rawText) {
+            return rawText
+                .replace(/^(يا كورة|كورة|ابحث عن|ابحث لي عن|دور على|ما هو|ما هي|من هو|من هي|اخبرني عن|قولي|عايز اعرف|ما معنى|تعريف)\s+/gi, '')
+                .replace(/[؟?!.،]/g, '')
+                .trim();
+        }
+
+        async function handleUserQuery(rawQuery) {
+            const query = rawQuery.trim();
+            if (!query) return;
+
+            const transcriptEl = document.getElementById('live-transcript');
+            const responseTextEl = document.getElementById('ai-response-text');
+            const sourceBadgeEl = document.getElementById('response-source-badge');
+            const googleLinkEl = document.getElementById('google-direct-link');
+
+            transcriptEl.textContent = query;
+            addLog(`سؤال مسموع: "${query}"`, "cyan");
+
+            // 1. Check Trained Local Knowledge Rules First
+            const normalized = query.toLowerCase();
+            for (const item of LOCAL_KNOWLEDGE_BASE) {
+                if (item.patterns.some(p => normalized.includes(p))) {
+                    const reply = item.dynamic ? item.dynamic() : item.answer;
+                    sourceBadgeEl.textContent = "قاعدة المعرفة المدربة • كورة";
+                    googleLinkEl.classList.add('hidden');
+                    responseTextEl.textContent = reply;
+                    speakArabic(reply, true);
+                    return;
+                }
+            }
+
+            // 2. Keyless Live Search (Arabic Wikipedia + DuckDuckGo + Google Direct Link)
+            const cleanTopic = cleanSearchQuery(query) || query;
+            const googleSearchUrl = `https://www.google.com/search?q=${encodeURIComponent(cleanTopic)}`;
+
+            googleLinkEl.href = googleSearchUrl;
+            googleLinkEl.classList.remove('hidden');
+
+            state.isSearching = true;
+            sourceBadgeEl.textContent = "جاري البحث والتحليل الفوري...";
+            responseTextEl.textContent = `أبحث الآن عن "${cleanTopic}" في المصادر المعرفية...`;
+            addLog(`بحث معرفي مباشر عن: ${cleanTopic}`, "amber");
+
+            try {
+                // Step A: Search Arabic Wikipedia OpenSearch/Query API (CORS enabled, keyless)
+                const searchUrl = `https://ar.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleanTopic)}&utf8=&format=json&origin=*`;
+                const searchRes = await fetch(searchUrl);
+                const searchData = await searchRes.json();
+
+                if (searchData?.query?.search?.length > 0) {
+                    const topTitle = searchData.query.search[0].title;
+                    const summaryUrl = `https://ar.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(topTitle)}`;
+                    const summaryRes = await fetch(summaryUrl);
+                    const summaryData = await summaryRes.json();
+
+                    if (summaryData && summaryData.extract) {
+                        // Trim extract to 2 clear sentences for natural speech
+                        const sentences = summaryData.extract.split(/[.!؟]\s+/).filter(Boolean);
+                        const conciseAnswer = sentences.slice(0, 2).join('. ') + '.';
+
+                        state.isSearching = false;
+                        sourceBadgeEl.textContent = `نتيجة البحث المعرفي • ${topTitle}`;
+                        responseTextEl.textContent = conciseAnswer;
+                        speakArabic(conciseAnswer, true);
+                        return;
+                    }
+                }
+
+                // Step B: Fallback to DuckDuckGo Instant Answer API (Keyless, CORS enabled)
+                const ddgUrl = `https://api.duckduckgo.com/?q=${encodeURIComponent(cleanTopic)}&format=json&no_html=1&skip_disambig=1`;
+                const ddgRes = await fetch(ddgUrl);
+                const ddgData = await ddgRes.json();
+
+                if (ddgData && ddgData.AbstractText) {
+                    state.isSearching = false;
+                    sourceBadgeEl.textContent = "ملخص البحث الفوري";
+                    responseTextEl.textContent = ddgData.AbstractText;
+                    speakArabic(ddgData.AbstractText, true);
+                    return;
+                }
+
+                // Step C: Direct Google Search Handoff if no instant summary exists
+                state.isSearching = false;
+                const fallbackMsg = `لم أجد ملخصاً نصياً مباشراً، لكنني جهزت لك نتائج بحث جوجل حول "${cleanTopic}" في الزر العلوي.`;
+                sourceBadgeEl.textContent = "جاهز على بحث جوجل";
+                responseTextEl.textContent = fallbackMsg;
+                speakArabic(fallbackMsg, true);
+
+            } catch (err) {
+                console.warn("Search error:", err);
+                state.isSearching = false;
+                const errMsg = `واجهت صعوبة في الاتصال السريع بالشبكة، يمكنك فتح نتائج جوجل مباشرة حول "${cleanTopic}".`;
+                sourceBadgeEl.textContent = "بحث جوجل المباشر";
+                responseTextEl.textContent = errMsg;
+                speakArabic(errMsg, true);
+            }
+        }
+
+        // ==========================================
+        // 4. CONTINUOUS ARABIC SPEECH RECOGNITION (STT)
+        // ==========================================
+        let recognition = null;
+
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            const sttLabel = document.getElementById('stt-status-label');
+
+            if (!SpeechRecognition) {
+                sttLabel.textContent = "غير مدعوم";
+                sttLabel.className = "text-amber-400";
+                return;
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.lang = 'ar-EG';
+            recognition.continuous = true;
+            recognition.interimResults = true;
+
+            recognition.onstart = () => {
+                sttLabel.textContent = "يستمع إليك";
+                sttLabel.className = "text-emerald-400";
+            };
+
+            recognition.onresult = (event) => {
+                // Ignore microphone capture while AI itself is speaking to avoid self-loop
+                if (state.isAISpeaking) return;
+
+                let interimTranscript = '';
+                let finalTranscript = '';
+
+                for (let i = event.resultIndex; i < event.results.length; ++i) {
+                    const transcript = event.results[i][0].transcript;
+                    if (event.results[i].isFinal) {
+                        finalTranscript += transcript;
+                    } else {
+                        interimTranscript += transcript;
+                    }
+                }
+
+                if (interimTranscript) {
+                    document.getElementById('live-transcript').textContent = interimTranscript;
+                }
+
+                if (finalTranscript.trim().length > 1) {
+                    handleUserQuery(finalTranscript.trim());
+                }
+            };
+
+            recognition.onerror = (e) => {
+                if (e.error !== 'no-speech' && e.error !== 'aborted') {
+                    sttLabel.textContent = "إعادة ضبط";
+                }
+            };
+
+            recognition.onend = () => {
+                // Keep listening continuously while active
+                if (state.isRunning && !state.isDemoMode) {
+                    try {
+                        recognition.start();
+                    } catch (err) {
+                        // Already started
+                    }
+                }
+            };
+
+            try {
+                recognition.start();
+            } catch (e) {
+                console.warn("Speech recognition start warning:", e);
+            }
+        }
+
+        // ==========================================
+        // 5. THREE.JS 3D INTERACTIVE ENERGY SPHERE
+        // ==========================================
+        let scene, camera, renderer, coreSphere, wireframeSphere, particleSystem;
+        let originalPositions = null;
+        const clock = new THREE.Clock();
+
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.z = 5.2;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            container.appendChild(renderer.domElement);
+
+            // Lights
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const pointLight1 = new THREE.PointLight(0x38bdf8, 2.5, 20);
+            pointLight1.position.set(3, 3, 4);
+            scene.add(pointLight1);
+
+            const pointLight2 = new THREE.PointLight(0x818cf8, 2.0, 20);
+            pointLight2.position.set(-3, -3, 2);
+            scene.add(pointLight2);
+
+            // High-detail Icosahedron for organic morphing
+            const geometry = new THREE.IcosahedronGeometry(1.45, 5);
+            originalPositions = Float32Array.from(geometry.attributes.position.array);
+
+            const material = new THREE.MeshPhysicalMaterial({
+                color: 0x00d2ff,
+                emissive: 0x0284c7,
+                emissiveIntensity: 0.45,
+                roughness: 0.25,
+                metalness: 0.15,
+                clearcoat: 0.8,
+                clearcoatRoughness: 0.2,
+                flatShading: false
+            });
+
+            coreSphere = new THREE.Mesh(geometry, material);
+            scene.add(coreSphere);
+
+            // Outer Neural Energy Cage (Wireframe)
+            const wireGeo = new THREE.IcosahedronGeometry(1.62, 2);
+            const wireMat = new THREE.MeshBasicMaterial({
+                color: 0x38bdf8,
+                wireframe: true,
+                transparent: true,
+                opacity: 0.18
+            });
+            wireframeSphere = new THREE.Mesh(wireGeo, wireMat);
+            scene.add(wireframeSphere);
+
+            // Ambient Floating Data Particles
+            const particleCount = 450;
+            const particleGeo = new THREE.BufferGeometry();
+            const particlePos = new Float32Array(particleCount * 3);
+
+            for (let i = 0; i < particleCount * 3; i += 3) {
+                const radius = 2.1 + Math.random() * 2.8;
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos((Math.random() * 2) - 1);
+                particlePos[i] = radius * Math.sin(phi) * Math.cos(theta);
+                particlePos[i + 1] = radius * Math.sin(phi) * Math.sin(theta);
+                particlePos[i + 2] = radius * Math.cos(phi);
+            }
+
+            particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePos, 3));
+            const particleMat = new THREE.PointsMaterial({
+                color: 0x38bdf8,
+                size: 0.03,
+                transparent: true,
+                opacity: 0.65
+            });
+
+            particleSystem = new THREE.Points(particleGeo, particleMat);
+            scene.add(particleSystem);
+
+            // Mouse interaction to gently tilt sphere
+            let targetMouseX = 0, targetMouseY = 0;
+            window.addEventListener('mousemove', (e) => {
+                targetMouseX = (e.clientX / window.innerWidth - 0.5) * 0.6;
+                targetMouseY = (e.clientY / window.innerHeight - 0.5) * 0.6;
+            });
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            function animate3D() {
+                requestAnimationFrame(animate3D);
+                const elapsed = clock.getElapsedTime();
+
+                // Smooth color interpolation
+                state.sphereCurrentColor.lerp(state.sphereTargetColor, 0.06);
+                coreSphere.material.color.copy(state.sphereCurrentColor);
+                coreSphere.material.emissive.copy(state.sphereCurrentColor).multiplyScalar(0.55);
+                wireframeSphere.material.color.copy(state.sphereCurrentColor);
+                particleSystem.material.color.copy(state.sphereCurrentColor);
+                // Organic Vertex Displacement driven by Audio Volume, AI Speech & Emotional Agitation
+                const posAttr = coreSphere.geometry.attributes.position;
+                const aiSpeechPulse = state.isAISpeaking ? (0.35 + Math.abs(Math.sin(elapsed * 11)) * 0.35) : 0;
+                const audioBoost = Math.max(state.audioVolume * 0.65, aiSpeechPulse);
+                const agitation = state.sphereAgitation + audioBoost;
+
+                for (let i = 0; i < posAttr.count; i++) {
+                    const ix = i * 3;
+                    const ox = originalPositions[ix];
+                    const oy = originalPositions[ix + 1];
+                    const oz = originalPositions[ix + 2];
+
+                    // Pseudo-3D wave noise
+                    const wave1 = Math.sin(ox * 2.8 + elapsed * (2.2 + agitation * 3)) * Math.cos(oy * 2.8 + elapsed * 1.8);
+                    const wave2 = Math.sin(oz * 3.5 - elapsed * 2.5) * 0.5;
+                    const displacement = 1 + (wave1 + wave2) * (0.045 + agitation * 0.14);
+
+                    posAttr.setXYZ(i, ox * displacement, oy * displacement, oz * displacement);
+                }
+                posAttr.needsUpdate = true;
+                coreSphere.geometry.computeVertexNormals();
+                // Scale pulse with voice or AI speech
+                const targetScale = 1 + audioBoost * 0.32;
+                coreSphere.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.18);
+                wireframeSphere.scale.lerp(new THREE.Vector3(targetScale * 1.04, targetScale * 1.04, targetScale * 1.04), 0.12);
+
+                // Rotation (faster during live knowledge search)
+                const searchSpin = state.isSearching ? 0.035 : 0;
+                coreSphere.rotation.y += state.sphereRotationSpeed + searchSpin + targetMouseX * 0.01;
+                coreSphere.rotation.x += state.sphereRotationSpeed * 0.5 + targetMouseY * 0.01;
+                wireframeSphere.rotation.y -= state.sphereRotationSpeed * 0.7;
+                wireframeSphere.rotation.z += state.sphereRotationSpeed * 0.4;
+                particleSystem.rotation.y += 0.0012;
+
+                renderer.render(scene, camera);
+            }
+
+            animate3D();
+        }
+
+        // ==========================================
+        // 6. WEB AUDIO API (VOICE & STRESS ANALYZER)
+        // ==========================================
+        let audioContext, analyser, dataArray;
+        let recentVolumes = [];
+
+        function initAudioAnalyzer(stream) {
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const source = audioContext.createMediaStreamSource(stream);
+                analyser = audioContext.createAnalyser();
+                analyser.fftSize = 256;
+                source.connect(analyser);
+                dataArray = new Uint8Array(analyser.frequencyBinCount);
+                drawAudioWaveform();
+            } catch (err) {
+                console.warn("Audio initialization issue:", err);
+            }
+        }
+
+        function drawAudioWaveform() {
+            const canvas = document.getElementById('audio-wave-canvas');
+            const ctx = canvas.getContext('2d');
+
+            function renderWave() {
+                requestAnimationFrame(renderWave);
+
+                // Responsive canvas sizing
+                if (canvas.width !== canvas.clientWidth) {
+                    canvas.width = canvas.clientWidth;
+                    canvas.height = canvas.clientHeight;
+                }
+
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                if (analyser && !state.isDemoMode) {
+                    analyser.getByteFrequencyData(dataArray);
+                    let sum = 0;
+                    for (let i = 0; i < dataArray.length; i++) {
+                        sum += dataArray[i];
+                    }
+                    const avg = sum / dataArray.length;
+                    const normalizedVol = Math.min(1, avg / 75);
+                    state.audioVolume = state.audioVolume * 0.7 + normalizedVol * 0.3;
+                } else if (state.isDemoMode) {
+                    // Simulated gentle breathing/speaking wave
+                    const t = performance.now() * 0.003;
+                    state.audioVolume = Math.max(0, Math.sin(t) * 0.15 + Math.sin(t * 2.7) * 0.1);
+                }
+
+                // Track voice variance (hesitation / vocal stress spikes)
+                recentVolumes.push(state.audioVolume);
+                if (recentVolumes.length > 45) recentVolumes.shift();
+
+                const mean = recentVolumes.reduce((a, b) => a + b, 0) / recentVolumes.length;
+                const variance = recentVolumes.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / recentVolumes.length;
+                state.audioPitchVariance = Math.min(1, variance * 18);
+
+                // Update Audio UI Labels
+                const volPct = Math.round(state.audioVolume * 100);
+                document.getElementById('audio-db').textContent = `${volPct}%`;
+                const voiceTag = document.getElementById('voice-status-tag');
+                const jitterEl = document.getElementById('audio-jitter');
+
+                if (volPct > 12) {
+                    state.isSpeaking = true;
+                    voiceTag.textContent = "نشط / يتحدث";
+                    voiceTag.className = "text-[10px] px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30";
+                } else {
+                    state.isSpeaking = false;
+                    voiceTag.textContent = "صمت";
+                    voiceTag.className = "text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400";
+                }
+
+                if (state.audioPitchVariance > 0.45) {
+                    jitterEl.textContent = "تذبذب مرتفع (توتر)";
+                    jitterEl.className = "text-amber-400";
+                } else {
+                    jitterEl.textContent = "مستقر";
+                    jitterEl.className = "text-cyan-400";
+                }
+
+                // Draw frequency bars
+                const barCount = 36;
+                const barWidth = (canvas.width / barCount) - 2;
+                const hexColor = '#' + state.sphereCurrentColor.getHexString();
+                ctx.fillStyle = hexColor;
+
+                for (let i = 0; i < barCount; i++) {
+                    let val = 0.08;
+                    if (analyser && !state.isDemoMode && dataArray) {
+                        val = Math.max(0.08, dataArray[i * 2] / 255);
+                    } else {
+                        val = Math.max(0.08, state.audioVolume * Math.abs(Math.sin(i * 0.4 + performance.now() * 0.006)));
+                    }
+                    const barHeight = val * (canvas.height - 8);
+                    const x = i * (barWidth + 2) + 2;
+                    const y = (canvas.height - barHeight) / 2;
+                    ctx.beginPath();
+                    ctx.roundRect(x, y, barWidth, barHeight, 2);
+                    ctx.fill();
+                }
+            }
+
+            renderWave();
+        }
+
+        // ==========================================
+        // 7. MEDIAPIPE FACE LANDMARKER & MICRO-EXPRESSION ENGINE
+        // ==========================================
+        let faceLandmarker = null;
+        let lastVideoTime = -1;
+        let latestBlendshapes = {};
+
+        async function initMediaPipe() {
+            const fpsLabel = document.getElementById('fps-counter');
+            fpsLabel.textContent = "تحميل الذكاء البصري...";
+            try {
+                const filesetResolver = await FilesetResolver.forVisionTasks(
+                    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+                );
+                faceLandmarker = await FaceLandmarker.createFromOptions(filesetResolver, {
+                    baseOptions: {
+                        modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+                        delegate: "GPU"
+                    },
+                    outputFaceBlendshapes: true,
+                    outputFacialTransformationMatrixes: true,
+                    runningMode: "VIDEO",
+                    numFaces: 1
+                });
+                fpsLabel.textContent = "AI: نشط (52 نقطة)";
+                fpsLabel.classList.add("text-emerald-400");
+            } catch (error) {
+                console.error("MediaPipe failed to load:", error);
+                fpsLabel.textContent = "تعذر تحميل النموذج";
+                fpsLabel.classList.add("text-rose-400");
+                addLog("تعذر الاتصال بنموذج تحليل الوجه، تم التحويل للمحاكاة.", "amber");
+                activateDemoMode();
+            }
+        }
+
+        function startVideoProcessing() {
+            const video = document.getElementById('webcam-video');
+            const canvas = document.getElementById('landmark-canvas');
+            const ctx = canvas.getContext('2d');
+            const noFaceWarning = document.getElementById('no-face-warning');
+
+            async function processFrame() {
+                if (!state.isRunning) return;
+
+                if (!state.isDemoMode && faceLandmarker && video.readyState >= 2) {
+                    if (video.currentTime !== lastVideoTime) {
+                        lastVideoTime = video.currentTime;
+                        const results = faceLandmarker.detectForVideo(video, performance.now());
+
+                        // Match canvas dimensions
+                        if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
+                            canvas.width = video.videoWidth;
+                            canvas.height = video.videoHeight;
+                        }
+                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                        if (results.faceBlendshapes && results.faceBlendshapes.length > 0) {
+                            state.faceDetected = true;
+                            noFaceWarning.classList.add('hidden');
+
+                            // Map blendshapes into a dictionary
+                            const shapes = {};
+                            for (const category of results.faceBlendshapes[0].categories) {
+                                shapes[category.categoryName] = category.score;
+                            }
+                            latestBlendshapes = shapes;
+
+                            // Analyze facial muscles & cognitive cues
+                            analyzeFacialCues(shapes);
+
+                            // Draw subtle futuristic mesh points on PiP preview
+                            if (state.showMesh && results.faceLandmarks && results.faceLandmarks.length > 0) {
+                                drawFaceMeshOverlay(ctx, results.faceLandmarks[0], canvas.width, canvas.height);
+                            }
+                        } else {
+                            state.faceDetected = false;
+                            noFaceWarning.classList.remove('hidden');
+                        }
+                    }
+                }
+
+                updateHUD();
+                requestAnimationFrame(processFrame);
+            }
+
+            requestAnimationFrame(processFrame);
+        }
+
+        // Draw key facial tracking points (eyes, brows, mouth contour)
+        function drawFaceMeshOverlay(ctx, landmarks, w, h) {
+            const hexColor = '#' + state.sphereCurrentColor.getHexString();
+            ctx.fillStyle = hexColor;
+            ctx.strokeStyle = hexColor;
+            ctx.lineWidth = 1.2;
+
+            // Key indices for eyes, eyebrows, nose bridge, and lips
+            const keyIndices = [
+                33, 133, 159, 145, // Left eye
+                362, 263, 386, 374, // Right eye
+                70, 63, 105, 66, 107, // Left brow
+                336, 296, 334, 293, 300, // Right brow
+                61, 291, 0, 17, 13, 14, // Lips
+                1, 4, 168 // Nose & Glabella
+            ];
+
+            for (const idx of keyIndices) {
+                const pt = landmarks[idx];
+                if (pt) {
+                    ctx.beginPath();
+                    ctx.arc(pt.x * w, pt.y * h, 1.8, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // Connect lip line
+            const lipLoop = [61, 185, 40, 39, 37, 0, 267, 269, 270, 409, 291, 375, 321, 405, 314, 17, 84, 181, 91, 146, 61];
+            ctx.beginPath();
+            lipLoop.forEach((idx, i) => {
+                const pt = landmarks[idx];
+                if (pt) {
+                    if (i === 0) ctx.moveTo(pt.x * w, pt.y * h);
+                    else ctx.lineTo(pt.x * w, pt.y * h);
+                }
+            });
+            ctx.stroke();
+        }
+
+        // ==========================================
+        // 8. CORE PSYCHOLOGICAL & BEHAVIORAL ALGORITHM (8 STATES)
+        // ==========================================
+        function analyzeFacialCues(b) {
+            const now = performance.now();
+
+            // Apply baseline calibration adjustments
+            const browInnerUp = Math.max(0, (b.browInnerUp || 0) - state.baseline.browInnerUp);
+            const browDown = Math.max(0, (((b.browDownLeft || 0) + (b.browDownRight || 0)) / 2) - state.baseline.browDown);
+            const browOuterUp = ((b.browOuterUpLeft || 0) + (b.browOuterUpRight || 0)) / 2;
+
+            const smileLeft = b.mouthSmileLeft || 0;
+            const smileRight = b.mouthSmileRight || 0;
+            const avgSmile = Math.max(0, ((smileLeft + smileRight) / 2) - state.baseline.smile);
+            const cheekSquint = ((b.cheekSquintLeft || 0) + (b.cheekSquintRight || 0)) / 2;
+
+            const mouthPress = Math.max(0, (((b.mouthPressLeft || 0) + (b.mouthPressRight || 0)) / 2) - state.baseline.mouthPress);
+            const mouthRoll = ((b.mouthRollLower || 0) + (b.mouthRollUpper || 0)) / 2;
+            const jawOpen = b.jawOpen || 0;
+            const noseSneer = ((b.noseSneerLeft || 0) + (b.noseSneerRight || 0)) / 2;
+
+            const eyeWide = ((b.eyeWideLeft || 0) + (b.eyeWideRight || 0)) / 2;
+            const eyeBlink = ((b.eyeBlinkLeft || 0) + (b.eyeBlinkRight || 0)) / 2;
+
+            // Eye Gaze vectors (Cognitive Access & Aversion)
+            const lookUp = ((b.eyeLookUpLeft || 0) + (b.eyeLookUpRight || 0)) / 2;
+            const lookDown = ((b.eyeLookDownLeft || 0) + (b.eyeLookDownRight || 0)) / 2;
+            const lookLeft = ((b.eyeLookOutLeft || 0) + (b.eyeLookInRight || 0)) / 2;
+            const lookRight = ((b.eyeLookInLeft || 0) + (b.eyeLookOutRight || 0)) / 2;
+            const gazeAversion = Math.max(lookUp, lookDown, lookLeft, lookRight);
+
+            // 1. Blink Rate Tracking (Rapid blinking = cognitive load / stress)
+            if (eyeBlink > 0.55 && !state.wasBlinking) {
+                state.wasBlinking = true;
+                state.blinkTimestamps.push(now);
+            } else if (eyeBlink < 0.3) {
+                state.wasBlinking = false;
+            }
+            // Keep blinks from last 15 seconds
+            state.blinkTimestamps = state.blinkTimestamps.filter(t => now - t < 15000);
+            const blinksPerMin = state.blinkTimestamps.length * 4;
+
+            // 2. Smile Asymmetry (Fake / Polite / Nervous smile vs Duchenne genuine smile)
+            const smileAsymmetry = Math.abs(smileLeft - smileRight);
+            const isFakeSmile = avgSmile > 0.25 && (cheekSquint < 0.15 || smileAsymmetry > 0.18);
+
+            // 3. Calculate Raw Emotion Probabilities across 8 Trained Profiles
+            // Genuine Happiness (requires genuine cheek engagement)
+            let rawHappy = (avgSmile * 75 + cheekSquint * 55) * (isFakeSmile ? 0.35 : 1.15);
+
+            // Masked / Polite Smile (mouth smiles while eyes/cheeks remain flat or asymmetric)
+            let rawMasked = isFakeSmile ? (avgSmile * 85 + smileAsymmetry * 60) : 0;
+
+            // Surprise (wide eyes + raised outer brows + open mouth)
+            let rawSurprise = (eyeWide * 70 + browOuterUp * 45 + jawOpen * 35);
+
+            // Anger / Defensive Tension (furrowed brows + nose sneer + pressed lips)
+            let rawAnger = (browDown * 85 + noseSneer * 55 + mouthPress * 25);
+
+            // Stress / Suppression (inner brow raise + lip compression/rolling + vocal variance + rapid blink)
+            let rawStress = (browInnerUp * 65 + mouthPress * 65 + mouthRoll * 60 + (blinksPerMin > 26 ? 25 : 0) + state.audioPitchVariance * 35);
+
+            // Evasion / Cognitive Dissonance (gaze aversion while speaking + lip suppression / mixed smile)
+            let rawEvasion = ((lookLeft > 0.42 || lookRight > 0.42) ? 55 : 0) +
+                             (state.isSpeaking && gazeAversion > 0.4 ? 30 : 0) +
+                             (isFakeSmile && mouthPress > 0.2 ? 25 : 0);
+
+            // Deep Thinking / Cognitive Processing (upward visual recall or analytical focus without anger)
+            let rawThinking = (lookUp * 75 + (gazeAversion * 35) + (browDown * 30 * (1 - noseSneer)));
+
+            // Neutral / Calm Focus (baseline when other emotions are low)
+            const maxActive = Math.max(rawHappy, rawMasked, rawSurprise, rawAnger, rawStress, rawEvasion, rawThinking);
+            let rawNeutral = Math.max(10, 100 - maxActive * 1.1);
+
+            // Clamp and smooth transitions
+            const smooth = (curr, target, factor = 0.18) => curr + (Math.min(100, Math.max(0, target)) - curr) * factor;
+
+            state.emotions.neutral = smooth(state.emotions.neutral, rawNeutral);
+            state.emotions.happy = smooth(state.emotions.happy, rawHappy);
+            state.emotions.masked = smooth(state.emotions.masked, rawMasked);
+            state.emotions.thinking = smooth(state.emotions.thinking, rawThinking);
+            state.emotions.stress = smooth(state.emotions.stress, rawStress);
+            state.emotions.evasion = smooth(state.emotions.evasion, rawEvasion);
+            state.emotions.surprise = smooth(state.emotions.surprise, rawSurprise);
+            state.emotions.anger = smooth(state.emotions.anger, rawAnger);
+
+            // 4. Composite Behavioral Indices (Deception Stress, Emotional Authenticity, Cognitive Load)
+            let deceptionFactors = 0;
+            if (gazeAversion > 0.42 && state.isSpeaking) deceptionFactors += 28;
+            if (mouthPress > 0.35 || mouthRoll > 0.35) deceptionFactors += 26;
+            if (isFakeSmile) deceptionFactors += 22;
+            if (blinksPerMin > 28) deceptionFactors += 18;
+            if (browInnerUp > 0.35 && avgSmile > 0.2) deceptionFactors += 24;
+            if (state.audioPitchVariance > 0.45 && state.isSpeaking) deceptionFactors += 20;
+
+            const targetDeception = Math.min(98, Math.max(6, deceptionFactors + state.emotions.stress * 0.25));
+            state.deceptionScore = smooth(state.deceptionScore, targetDeception, 0.12);
+
+            const targetAuthenticity = Math.max(12, Math.min(99, 100 - (state.deceptionScore * 0.65 + rawMasked * 0.35)));
+            state.authenticityScore = smooth(state.authenticityScore, targetAuthenticity, 0.12);
+
+            const targetCognitive = Math.min(98, Math.max(12, rawThinking * 0.75 + (blinksPerMin > 25 ? 20 : 0) + state.emotions.stress * 0.2));
+            state.cognitiveLoadScore = smooth(state.cognitiveLoadScore, targetCognitive, 0.14);
+
+            // 5. Update Specific Micro-Cue Labels & Trigger Logs
+            updateBehavioralBadges({
+                gazeAversion, lookUp, lookLeft, lookRight,
+                avgSmile, isFakeSmile, mouthPress, mouthRoll, blinksPerMin
+            });
+        }
+
+        function updateBehavioralBadges(cues) {
+            const thinkingEl = document.getElementById('cue-thinking-style');
+            const gazeEl = document.getElementById('cue-gaze');
+            const smileEl = document.getElementById('cue-smile');
+            const microEl = document.getElementById('cue-micro');
+
+            // Gaze & Thinking Pattern
+            if (cues.lookUp > 0.42) {
+                gazeEl.textContent = "انحراف للأعلى";
+                gazeEl.className = "text-indigo-300 font-bold";
+                thinkingEl.textContent = "استحضار بصري / تخيل";
+                thinkingEl.className = "text-indigo-300 font-bold";
+                triggerLog("حركة عين للأعلى: نمط تفكير بصري أو استحضار صورة", "indigo");
+            } else if (cues.lookLeft > 0.45 || cues.lookRight > 0.45) {
+                gazeEl.textContent = "تجنب بصري جانبي";
+                gazeEl.className = "text-amber-400 font-bold";
+                thinkingEl.textContent = "معالجة داخلية / حذر";
+                thinkingEl.className = "text-amber-300 font-bold";
+                if (state.isSpeaking) {
+                    triggerLog("تجنب التواصل البصري أثناء الكلام (مؤشر حذر)", "amber");
+                }
+            } else {
+                gazeEl.textContent = "مباشر وثابت";
+                gazeEl.className = "text-cyan-300 font-bold";
+                thinkingEl.textContent = state.emotions.thinking > 40 ? "تركيز تحليلي عميق" : "متزن / حاضر";
+                thinkingEl.className = "text-cyan-300 font-bold";
+            }
+
+            // Smile Authenticity
+            if (cues.avgSmile > 0.25) {
+                if (cues.isFakeSmile) {
+                    smileEl.textContent = "ابتسامة غير متماثلة";
+                    smileEl.className = "text-amber-400 font-bold";
+                    triggerLog("رصد ابتسامة غير متماثلة أو مجاملة (غياب عضلة العين)", "amber");
+                } else {
+                    smileEl.textContent = "صادقة (دوشين)";
+                    smileEl.className = "text-emerald-400 font-bold";
+                }
+            } else {
+                smileEl.textContent = "محايدة";
+                smileEl.className = "text-slate-300 font-bold";
+            }
+
+            // Lip Suppression & Blink Rate
+            if (cues.mouthPress > 0.35 || cues.mouthRoll > 0.35) {
+                microEl.textContent = "كبت / عض الشفاه";
+                microEl.className = "text-rose-400 font-bold";
+                triggerLog("انضغاط الشفاه: مؤشر على كبت معلومة أو توتر داخلي", "rose");
+            } else if (cues.blinksPerMin > 28) {
+                microEl.textContent = `رمش سريع (${cues.blinksPerMin}/د)`;
+                microEl.className = "text-amber-400 font-bold";
+                triggerLog("ارتفاع مفاجئ في معدل رمش العين", "amber");
+            } else {
+                microEl.textContent = "طبيعي ومستقر";
+                microEl.className = "text-slate-200 font-bold";
+            }
+        }
+
+        // ==========================================
+        // 9. HUD RENDERING, 3D SPHERE SYNC & VOICE ANNOUNCEMENTS
+        // ==========================================
+        function updateHUD() {
+            const e = state.emotions;
+
+            // Update Progress Bars for all 8 states
+            const keys = ['neutral', 'happy', 'masked', 'thinking', 'stress', 'evasion', 'surprise', 'anger'];
+            let dominantKey = 'neutral';
+            let maxVal = -1;
+
+            keys.forEach(k => {
+                const val = Math.round(e[k]);
+                const valEl = document.getElementById(`val-${k}`);
+                const barEl = document.getElementById(`bar-${k}`);
+                if (valEl) valEl.textContent = `${val}%`;
+                if (barEl) barEl.style.width = `${val}%`;
+                if (val > maxVal) {
+                    maxVal = val;
+                    dominantKey = k;
+                }
+            });
+
+            state.currentDominantKey = dominantKey;
+
+            // Map Dominant Emotion to Arabic Title & 3D Sphere Appearance
+            const labelsMap = {
+                neutral: { text: "هدوء / تركيز متزن", colorClass: "text-cyan-400", agitation: 0.22, speed: 0.004 },
+                happy: { text: "سعادة صادقة", colorClass: "text-emerald-400", agitation: 0.35, speed: 0.006 },
+                masked: { text: "مجاملة / ابتسامة متكلفة", colorClass: "text-teal-300", agitation: 0.42, speed: 0.007 },
+                thinking: { text: "تفكير عميق / استحضار", colorClass: "text-indigo-400", agitation: 0.45, speed: 0.008 },
+                stress: { text: "توتر / كبت مشاعر", colorClass: "text-amber-400", agitation: 0.78, speed: 0.014 },
+                evasion: { text: "مراوغة / تجنب بصري", colorClass: "text-orange-400", agitation: 0.82, speed: 0.015 },
+                surprise: { text: "مفاجأة / دهشة", colorClass: "text-purple-400", agitation: 0.85, speed: 0.016 },
+                anger: { text: "غضب / انزعاج", colorClass: "text-rose-500", agitation: 0.95, speed: 0.02 }
+            };
+
+            const domInfo = labelsMap[dominantKey];
+            const badge = document.getElementById('dominant-emotion-badge');
+            badge.textContent = domInfo.text;
+            badge.className = `text-sm sm:text-base font-black tracking-wide ${domInfo.colorClass}`;
+
+            // Sync 3D Sphere Target Color & Energy (Gold override while searching)
+            if (state.isSearching) {
+                state.sphereTargetColor.setHex(EMOTION_COLORS.searching);
+                state.sphereAgitation = 0.7;
+            } else {
+                state.sphereTargetColor.setHex(EMOTION_COLORS[dominantKey]);
+                state.sphereAgitation = domInfo.agitation;
+            }
+            state.sphereRotationSpeed = domInfo.speed;
+
+            // Voice Announcement when emotion shifts & stabilizes (with 9s cooldown)
+            const now = performance.now();
+            if (
+                state.isRunning &&
+                (state.faceDetected || state.isDemoMode) &&
+                maxVal >= 45 &&
+                dominantKey !== state.lastSpokenEmotion &&
+                now - state.lastEmotionAnnounceTime > 9000 &&
+                !state.isSearching
+            ) {
+                state.lastSpokenEmotion = dominantKey;
+                state.lastEmotionAnnounceTime = now;
+                const phrase = EMOTION_ANNOUNCEMENTS[dominantKey];
+                if (phrase) {
+                    document.getElementById('response-source-badge').textContent = "رصد الحالة اللحظي • كورة";
+                    document.getElementById('ai-response-text').textContent = phrase;
+                    speakArabic(phrase, false);
+                    addLog(`نطقت كورة: "${phrase}"`, "emerald");
+                }
+            }
+
+            // Update Deception, Authenticity & Cognitive Load Meters
+            const decVal = Math.round(state.deceptionScore);
+            const decScoreEl = document.getElementById('deception-score');
+            const decBarEl = document.getElementById('deception-bar');
+            decScoreEl.textContent = `${decVal}%`;
+            decBarEl.style.width = `${decVal}%`;
+            decScoreEl.className = decVal < 30
+                ? "text-xs font-black font-mono text-cyan-400"
+                : decVal < 60
+                    ? "text-xs font-black font-mono text-amber-400"
+                    : "text-xs font-black font-mono text-rose-500";
+
+            const authVal = Math.round(state.authenticityScore);
+            document.getElementById('authenticity-score').textContent = `${authVal}%`;
+            document.getElementById('authenticity-bar').style.width = `${authVal}%`;
+
+            const cogVal = Math.round(state.cognitiveLoadScore);
+            document.getElementById('cognitive-score').textContent = `${cogVal}%`;
+            document.getElementById('cognitive-bar').style.width = `${cogVal}%`;
+        }
+
+        // ==========================================
+        // 10. EVENT LOGGING HELPER
+        // ==========================================
+        function triggerLog(message, color = "cyan") {
+            const now = performance.now();
+            // Prevent spamming identical messages within 4 seconds
+            if (message === state.lastLoggedTag && now - state.lastLogTime < 4000) return;
+            if (now - state.lastLogTime < 1800) return;
+
+            state.lastLogTime = now;
+            state.lastLoggedTag = message;
+            addLog(message, color);
+        }
+
+        function addLog(message, color = "cyan") {
+            const logContainer = document.getElementById('event-log');
+            if (logContainer.children.length === 1 && logContainer.firstElementChild.classList.contains('italic')) {
+                logContainer.innerHTML = '';
+            }
+
+            const timeStr = new Date().toLocaleTimeString('ar-EG', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const colorMap = {
+                cyan: "text-cyan-400 border-cyan-500/30",
+                emerald: "text-emerald-400 border-emerald-500/30",
+                indigo: "text-indigo-400 border-indigo-500/30",
+                amber: "text-amber-400 border-amber-500/30",
+                rose: "text-rose-400 border-rose-500/30"
+            };
+
+            const entry = document.createElement('div');
+            entry.className = `p-1.5 rounded bg-slate-900/70 border-r-2 ${colorMap[color] || colorMap.cyan} flex justify-between items-start gap-2`;
+            entry.innerHTML = `
+                <span class="text-slate-200 leading-snug">${message}</span>
+                <span class="text-[9px] font-mono text-slate-500 shrink-0">${timeStr}</span>
+            `;
+
+            logContainer.prepend(entry);
+            if (logContainer.children.length > 25) {
+                logContainer.removeChild(logContainer.lastChild);
+            }
+        }
+
+        // ==========================================
+        // 11. PERMISSIONS, DEMO MODE & BUTTON HANDLERS
+        // ==========================================
+        async function startSensors() {
+            const gateStatus = document.getElementById('gate-status');
+            const btnStart = document.getElementById('btn-start-sensors');
+            btnStart.disabled = true;
+            btnStart.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>جاري طلب أذونات الكاميرا والمايك...</span>`;
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 } },
+                    audio: true
+                });
+
+                const video = document.getElementById('webcam-video');
+                video.srcObject = stream;
+                await video.play();
+
+                initAudioAnalyzer(stream);
+                await initMediaPipe();
+                initSpeechRecognition();
+
+                state.isRunning = true;
+                state.isDemoMode = false;
+
+                document.getElementById('permission-gate').classList.add('opacity-0', 'pointer-events-none');
+                document.getElementById('status-subtitle').textContent = "المستشعرات نشطة • كورة ترى وتسمع وتتحدث";
+                addLog("تم تفعيل الكاميرا والميكروفون والاستماع الصوتي بنجاح.", "emerald");
+                speakArabic("تم تفعيل الرصد البصري والصوتي. أنا أراك وأسمعك الآن.", true);
+
+                startVideoProcessing();
+            } catch (err) {
+                console.error("Permission denied or device error:", err);
+                btnStart.disabled = false;
+                btnStart.innerHTML = `<i class="fa-solid fa-video"></i> <span>تفعيل الكاميرا والمايك وبدء الرصد</span>`;
+                gateStatus.classList.remove('hidden');
+                gateStatus.innerHTML = `
+                    <strong>تعذر الوصول للكاميرا أو الميكروفون:</strong> تأكد من منح الإذن في شريط عنوان المتصفح (Chrome)، أو استخدم <strong>وضع المحاكاة التجريبي</strong> بالأسفل.
+                `;
+            }
+        }
+
+        function activateDemoMode() {
+            state.isRunning = true;
+            state.isDemoMode = true;
+            document.getElementById('permission-gate').classList.add('opacity-0', 'pointer-events-none');
+            document.getElementById('demo-controls-bar').classList.remove('hidden');
+            document.getElementById('no-face-warning').classList.remove('hidden');
+            document.getElementById('no-face-warning').innerHTML = `
+                <i class="fa-solid fa-wand-magic-sparkles text-cyan-400 text-lg mb-1"></i>
+                <span class="text-xs text-cyan-200">وضع المحاكاة التفاعلية نشط</span>
+            `;
+            document.getElementById('status-subtitle').textContent = "وضع المحاكاة • جرب الحالات أو اسأل في مربع البحث";
+            document.getElementById('fps-counter').textContent = "محاكاة: نشطة";
+
+            drawAudioWaveform();
+            addLog("تم تشغيل وضع المحاكاة التجريبي مع النطق والبحث.", "cyan");
+            setDemoPreset('neutral');
+            startVideoProcessing();
+        }
+
+        // Expose demo preset selector to global window for buttons
+        window.setDemoPreset = function(preset) {
+            state.lastEmotionAnnounceTime = 0; // Allow immediate announcement in demo mode
+            if (preset === 'neutral') {
+                state.emotions = { neutral: 82, happy: 8, masked: 0, thinking: 10, stress: 4, evasion: 0, surprise: 0, anger: 0 };
+                state.deceptionScore = 10;
+                state.authenticityScore = 92;
+                state.cognitiveLoadScore = 20;
+                updateBehavioralBadges({ gazeAversion: 0.1, lookUp: 0, lookLeft: 0, lookRight: 0, avgSmile: 0.1, isFakeSmile: false, mouthPress: 0.1, mouthRoll: 0, blinksPerMin: 14 });
+                addLog("محاكاة: حالة اتزان وهدوء طبيعي.", "cyan");
+            } else if (preset === 'happy') {
+                state.emotions = { neutral: 15, happy: 85, masked: 0, thinking: 5, stress: 2, evasion: 0, surprise: 5, anger: 0 };
+                state.deceptionScore = 8;
+                state.authenticityScore = 96;
+                state.cognitiveLoadScore = 15;
+                updateBehavioralBadges({ gazeAversion: 0.1, lookUp: 0, lookLeft: 0, lookRight: 0, avgSmile: 0.8, isFakeSmile: false, mouthPress: 0, mouthRoll: 0, blinksPerMin: 16 });
+                addLog("محاكاة: ابتسامة دوشين صادقة وارتياح.", "emerald");
+            } else if (preset === 'masked') {
+                state.emotions = { neutral: 20, happy: 25, masked: 80, thinking: 15, stress: 35, evasion: 20, surprise: 0, anger: 0 };
+                state.deceptionScore = 48;
+                state.authenticityScore = 42;
+                state.cognitiveLoadScore = 45;
+                updateBehavioralBadges({ gazeAversion: 0.2, lookUp: 0, lookLeft: 0, lookRight: 0, avgSmile: 0.55, isFakeSmile: true, mouthPress: 0.25, mouthRoll: 0, blinksPerMin: 20 });
+                addLog("محاكاة: ابتسامة مجاملة غير متماثلة.", "cyan");
+            } else if (preset === 'thinking') {
+                state.emotions = { neutral: 20, happy: 5, masked: 0, thinking: 84, stress: 15, evasion: 10, surprise: 0, anger: 0 };
+                state.deceptionScore = 24;
+                state.authenticityScore = 85;
+                state.cognitiveLoadScore = 86;
+                updateBehavioralBadges({ gazeAversion: 0.6, lookUp: 0.65, lookLeft: 0, lookRight: 0, avgSmile: 0, isFakeSmile: false, mouthPress: 0.15, mouthRoll: 0, blinksPerMin: 10 });
+                addLog("محاكاة: انحراف بصري للأعلى (استحضار بصري وتفكير).", "indigo");
+            } else if (preset === 'deception') {
+                state.emotions = { neutral: 12, happy: 15, masked: 40, thinking: 35, stress: 65, evasion: 84, surprise: 5, anger: 10 };
+                state.deceptionScore = 82;
+                state.authenticityScore = 28;
+                state.cognitiveLoadScore = 78;
+                updateBehavioralBadges({ gazeAversion: 0.7, lookUp: 0, lookLeft: 0.7, lookRight: 0, avgSmile: 0.4, isFakeSmile: true, mouthPress: 0.65, mouthRoll: 0.5, blinksPerMin: 34 });
+                addLog("محاكاة: كبت شفاه + تجنب بصري + ابتسامة غير متماثلة!", "amber");
+            } else if (preset === 'anger') {
+                state.emotions = { neutral: 10, happy: 0, masked: 0, thinking: 15, stress: 55, evasion: 10, surprise: 0, anger: 86 };
+                state.deceptionScore = 62;
+                state.authenticityScore = 75;
+                state.cognitiveLoadScore = 60;
+                updateBehavioralBadges({ gazeAversion: 0.1, lookUp: 0, lookLeft: 0, lookRight: 0, avgSmile: 0, isFakeSmile: false, mouthPress: 0.7, mouthRoll: 0.2, blinksPerMin: 22 });
+                addLog("محاكاة: تقطيب الحاجبين وتوتر دفاعي مرتفع.", "rose");
+            }
+        };
+
+        // Toggle Voice Synthesis Mute/Unmute
+        document.getElementById('btn-toggle-voice').addEventListener('click', () => {
+            state.voiceEnabled = !state.voiceEnabled;
+            const icon = document.getElementById('voice-icon');
+            const text = document.getElementById('voice-btn-text');
+            if (state.voiceEnabled) {
+                icon.className = "fa-solid fa-volume-high text-emerald-400";
+                text.textContent = "الصوت: مفعل";
+                speakArabic("تم تفعيل الصوت.", true);
+            } else {
+                window.speechSynthesis.cancel();
+                icon.className = "fa-solid fa-volume-xmark text-rose-400";
+                text.textContent = "الصوت: مكتوم";
+            }
+        });
+
+        // Announce Current State Immediately on Demand
+        document.getElementById('btn-announce-now').addEventListener('click', () => {
+            const baseDesc = EMOTION_ANNOUNCEMENTS[state.currentDominantKey] || "أنت الآن في حالة اتزان.";
+            const dec = Math.round(state.deceptionScore);
+            const auth = Math.round(state.authenticityScore);
+            const fullSpeech = `${baseDesc} نسبة الصدق العاطفي لديك ${auth} بالمئة، ومؤشر التوتر السلوكي ${dec} بالمئة.`;
+            document.getElementById('response-source-badge').textContent = "تقرير فوري • كورة";
+            document.getElementById('ai-response-text').textContent = fullSpeech;
+            speakArabic(fullSpeech, true);
+        });
+
+        // Manual Search / Question Form Handler
+        document.getElementById('manual-search-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = document.getElementById('manual-query-input');
+            const val = input.value.trim();
+            if (val) {
+                handleUserQuery(val);
+                input.value = '';
+            }
+        });
+
+        // Calibrate Baseline Neutral Expression
+        document.getElementById('btn-calibrate').addEventListener('click', () => {
+            if (latestBlendshapes && Object.keys(latestBlendshapes).length > 0) {
+                state.baseline.browInnerUp = latestBlendshapes.browInnerUp || 0;
+                state.baseline.browDown = ((latestBlendshapes.browDownLeft || 0) + (latestBlendshapes.browDownRight || 0)) / 2;
+                state.baseline.mouthPress = ((latestBlendshapes.mouthPressLeft || 0) + (latestBlendshapes.mouthPressRight || 0)) / 2;
+                state.baseline.smile = ((latestBlendshapes.mouthSmileLeft || 0) + (latestBlendshapes.mouthSmileRight || 0)) / 2;
+                addLog("تمت معايرة ملامح وجهك الحالية كخط أساس للحياد.", "emerald");
+            } else {
+                addLog("تمت إعادة ضبط مؤشرات الحياد.", "cyan");
+            }
+        });
+
+        // Toggle Face Mesh Overlay
+        document.getElementById('btn-toggle-mesh').addEventListener('click', () => {
+            state.showMesh = !state.showMesh;
+            const canvas = document.getElementById('landmark-canvas');
+            if (!state.showMesh) {
+                canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+            }
+            addLog(state.showMesh ? "تم إظهار شبكة تتبع الوجه." : "تم إخفاء شبكة تتبع الوجه.", "cyan");
+        });
+
+        // Clear Event Log
+        document.getElementById('btn-clear-log').addEventListener('click', () => {
+            document.getElementById('event-log').innerHTML = `<div class="text-slate-400 italic">تم مسح السجل...</div>`;
+        });
+
+        // Start Gate Listeners
+        document.getElementById('btn-start-sensors').addEventListener('click', startSensors);
+        document.getElementById('btn-start-demo').addEventListener('click', activateDemoMode);
+
+        // Initialize 3D Scene on Window Load
+        window.addEventListener('load', () => {
+            initThreeJS();
+        });
+    </script>
+</body>
+</html>
